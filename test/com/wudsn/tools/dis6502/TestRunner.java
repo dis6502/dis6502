@@ -161,6 +161,7 @@ public final class TestRunner {
 		runTest("CommandLineArgumentsTest", CommandLineArgumentsTest::testCommandLineArguments);
 		runTest("LineNumberHistoryTest", LineNumberHistoryTest::testLineNumberHistory);
 		runTest("ImmediateTypeTest", ImmediateTypeTest::testImmediateType);
+		runTest("ImmediateTypeTest.testImmediateTypeDisassembly", ImmediateTypeTest::testImmediateTypeDisassembly);
 		runTest("FileChoosersTest", FileChoosersTest::testFileChoosers);
 		runTest("EncodingTest", EncodingTest::testEncoding);
 		runTest("FolderTypeTest", FolderTypeTest::testFolderType);

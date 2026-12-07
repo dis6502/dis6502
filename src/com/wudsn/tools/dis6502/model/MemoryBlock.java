@@ -96,6 +96,16 @@ public final class MemoryBlock implements Xml.Serializable {
 		return value < MemoryType.VALUES.length ? MemoryType.VALUES[value] : MemoryType.UNKNOWN;
 	}
 
+	/**
+	 * The undecoded type byte at {@code offset}, 0 to 255: the other half of
+	 * the address in the slot after a {@link MemoryType#LOBYTE}/{@link
+	 * MemoryType#HIBYTE} byte, which {@link #getTypeAt} would decode as
+	 * {@link MemoryType#UNKNOWN} from 13 on.
+	 */
+	public int getRawTypeAt(int offset) {
+		return type[offset] & 0xFF;
+	}
+
 	public void setTypeAt(int offset, MemoryType memoryType) {
 		type[offset] = (byte) memoryType.ordinal();
 	}

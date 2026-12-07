@@ -45,6 +45,11 @@ public final class MemoryBlockIterator {
 		return memoryBlock.getTypeAt(index);
 	}
 
+	/** See {@link MemoryBlock#getRawTypeAt}. */
+	public int getRawType() {
+		return memoryBlock.getRawTypeAt(index);
+	}
+
 	public void next() {
 		if (!hasNext()) {
 			throw new IllegalStateException("End of memory block reached.");

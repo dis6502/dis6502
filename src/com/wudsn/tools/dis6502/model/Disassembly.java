@@ -95,6 +95,7 @@ public final class Disassembly {
 	private int segmentIndex;
 	private int pc;
 	private MemoryType byteType;
+	private int rawByteType; // byteType's undecoded byte: the other half of the address after a LOBYTE/HIBYTE opcode.
 	private int lastByte;
 
 	// Pass 4 state: true right after an ANTIC jump instruction (opcode nibble 1), consumed by the following display list entry.
@@ -543,6 +544,7 @@ public final class Disassembly {
 	private void disGetNextByte() {
 		lastByte = memoryBlockIterator.getData();
 		byteType = memoryBlockIterator.getType();
+		rawByteType = memoryBlockIterator.getRawType();
 		memoryBlockIterator.next();
 		markSize++;
 		opcodeBuffer.saveLastOpcode(lastByte);
@@ -550,7 +552,7 @@ public final class Disassembly {
 		if (disassemblyProgressMonitor.isVerbose()) {
 			disassemblyProgressMonitor.sendInfo("segmentIndex=" + segmentIndex + ", wPC="
 					+ Memory.addressToHexString(pc) + ", bByte=" + Memory.byteToHexString(lastByte) + ", memoryType="
-					+ Memory.byteToHexString(byteType.ordinal()));
+					+ Memory.byteToHexString(rawByteType));
 		}
 
 		// End of segment reached?
@@ -812,15 +814,15 @@ public final class Disassembly {
 
 			// Other modes with a parameter that is not an address.
 			case Immediate:
-				// byteType is read again after nextByteInPass23() below, which overwrites it with
-				// the operand byte's own type - quirky as that is.
+				// nextByteInPass23() below sets rawByteType to the operand's type slot, which holds
+				// the other half of the address.
 				if (byteType == MemoryType.LOBYTE) {
 					int cLow = nextByteInPass23();
-					int address = Memory.toAddress(cLow, byteType.ordinal());
+					int address = Memory.toAddress(cLow, rawByteType);
 					segmentList.allocateAddress(oldSegmentIndex, oldPC, address, byteType, instruction);
 				} else if (byteType == MemoryType.HIBYTE) {
 					int cLow = nextByteInPass23();
-					int address = Memory.toAddress(byteType.ordinal(), cLow);
+					int address = Memory.toAddress(rawByteType, cLow);
 					segmentList.allocateAddress(oldSegmentIndex, oldPC, address, byteType, instruction);
 				} else {
 					nextByteInPass23();
@@ -1346,11 +1348,11 @@ public final class Disassembly {
 				throw new IllegalStateException("Operand mode is unknown.");
 
 			case Immediate: {
-				// byteType is re-read after nextByteInPass4() below, which overwrites it with the
-				// operand byte's own type.
+				// nextByteInPass4() below sets rawByteType to the operand's type slot, which holds
+				// the other half of the address.
 				if (byteType == MemoryType.LOBYTE) {
 					int cLow = nextByteInPass4(disassemblyWriter, by);
-					int address = Memory.toAddress(cLow, byteType.ordinal());
+					int address = Memory.toAddress(cLow, rawByteType);
 
 					lineWriter.instruction(opcodeSegment, by).string(" #");
 					String label = segmentList.getLabelAtAddress(oldSegmentIndex, oldPC, address, byteType, by);
@@ -1361,7 +1363,7 @@ public final class Disassembly {
 					}
 				} else if (byteType == MemoryType.HIBYTE) {
 					int cLow = nextByteInPass4(disassemblyWriter, by);
-					int address = Memory.toAddress(byteType.ordinal(), cLow);
+					int address = Memory.toAddress(rawByteType, cLow);
 
 					lineWriter.instruction(opcodeSegment, by).string(" #");
 					String label = segmentList.getLabelAtAddress(oldSegmentIndex, oldPC, address, byteType, by);
