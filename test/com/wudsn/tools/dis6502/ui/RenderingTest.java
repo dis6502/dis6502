@@ -20,17 +20,13 @@ import com.wudsn.tools.dis6502.Application;
 import com.wudsn.tools.dis6502.Options;
 import com.wudsn.tools.dis6502.model.Assert;
 import com.wudsn.tools.dis6502.model.CharacterSet;
-import com.wudsn.tools.dis6502.model.Disassembly;
 import com.wudsn.tools.dis6502.model.DisassemblyLine;
-import com.wudsn.tools.dis6502.model.DisassemblyProgressMonitor;
+import com.wudsn.tools.dis6502.model.DisassemblyTestUtility;
 import com.wudsn.tools.dis6502.model.DisassemblySectionType;
-import com.wudsn.tools.dis6502.model.FileHeader;
 import com.wudsn.tools.dis6502.model.MemoryType;
 import com.wudsn.tools.dis6502.model.MutableByteRangeSelection;
 import com.wudsn.tools.dis6502.model.Segment;
 import com.wudsn.tools.dis6502.model.Workspace;
-import com.wudsn.tools.dis6502.model.system.ComputerSystemFactory;
-import com.wudsn.tools.dis6502.model.system.ComputerSystemType;
 
 /**
  * {@link DisassemblyGridPanel} and {@link HexGridPanel} painted into an
@@ -283,28 +279,15 @@ public final class RenderingTest {
 
 	/** Disassembles {@code program} at $2000: its first {@code codeLength} bytes as code, the rest as bytes. */
 	private static Workspace disassemble(int[] program, int codeLength) {
-		Workspace workspace = new Workspace(new ComputerSystemFactory());
-		workspace.setComputerSystemType(ComputerSystemType.ATARI800);
+		Workspace workspace = DisassemblyTestUtility.createWorkspace();
 		new com.wudsn.tools.dis6502.model.WorkspaceLogic(new Application()).loadSystemEquates(workspace);
-		Segment segment = workspace.getSegmentList().insertSegmentAt(0);
-		segment.setHeader(FileHeader.ATARI_BINARY);
-		segment.bBinary = true;
-		segment.wBegin = 0x2000;
-		segment.wEnd = 0x2000 + program.length - 1;
-		segment.createMemoryBlockFromBeginToEnd();
-		for (int i = 0; i < program.length; i++) {
-			segment.setData(i, program[i]);
-		}
+		Segment segment = DisassemblyTestUtility.addSegment(workspace, 0x2000, program);
 		segment.setType(0, MemoryType.CODE, codeLength);
 		if (codeLength < program.length) {
 			segment.setType(codeLength, MemoryType.BYTE, program.length - codeLength);
 		}
 
-		Disassembly disassembly = new Disassembly();
-		disassembly.setWorkspace(workspace);
-		DisassemblyProgressMonitor monitor = new DisassemblyProgressMonitor(new Application());
-		disassembly.setProgressMonitor(monitor);
-		monitor.startDisassembly(disassembly);
+		DisassemblyTestUtility.disassemble(workspace);
 		return workspace;
 	}
 

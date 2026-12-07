@@ -120,11 +120,7 @@ public final class ReassemblyRoundTripTest {
 		}
 		profileChanges.accept(workspace.getProfile());
 
-		Disassembly disassembly = new Disassembly();
-		disassembly.setWorkspace(workspace);
-		DisassemblyProgressMonitor monitor = new DisassemblyProgressMonitor(application);
-		disassembly.setProgressMonitor(monitor);
-		monitor.startDisassembly(disassembly);
+		DisassemblyTestUtility.disassemble(workspace);
 
 		File outFolder = Files.createTempDirectory("dis6502-reassembly-test-").toFile();
 		Assert.log(unitName + ": writing disassembly listing and running MADS in " + outFolder.getPath());

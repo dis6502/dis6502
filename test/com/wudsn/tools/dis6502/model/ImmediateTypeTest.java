@@ -5,13 +5,6 @@
  */
 package com.wudsn.tools.dis6502.model;
 
-import java.util.ArrayList;
-import java.util.List;
-
-import com.wudsn.tools.dis6502.Application;
-import com.wudsn.tools.dis6502.model.system.ComputerSystemFactory;
-import com.wudsn.tools.dis6502.model.system.ComputerSystemType;
-
 /**
  * Covers {@link Disassembly#setImmediateType} and its counterpart {@link
  * Disassembly#isInstructionWithImmediate}.
@@ -24,20 +17,10 @@ public final class ImmediateTypeTest {
 	}
 
 	public static void testImmediateType() {
-		Workspace workspace = new Workspace(new ComputerSystemFactory());
-		workspace.setComputerSystemType(ComputerSystemType.ATARI800);
-		Segment segment = workspace.getSegmentList().insertSegmentAt(0);
-		segment.setHeader(FileHeader.ATARI_BINARY);
-		segment.bBinary = true;
-		segment.wBegin = 0x2000;
-		segment.wEnd = 0x2004;
-		segment.createMemoryBlockFromBeginToEnd();
-		int[] program = { 0xA9, 0x41, // 2000 LDA #$41
-				0x8D, 0x00, 0x30 }; // 2002 STA $3000
-		for (int i = 0; i < program.length; i++) {
-			segment.setData(i, program[i]);
-		}
-		segment.setType(0, MemoryType.CODE, program.length);
+		Workspace workspace = DisassemblyTestUtility.createWorkspace();
+		Segment segment = DisassemblyTestUtility.addCodeSegment(workspace, 0x2000, //
+				0xA9, 0x41, // 2000 LDA #$41
+				0x8D, 0x00, 0x30); // 2002 STA $3000
 
 		// Not an immediate-mode instruction: nothing reported, nothing changed.
 		Assert.boolEquals(getImmediateType(workspace, 2) == null, true);
@@ -78,40 +61,16 @@ public final class ImmediateTypeTest {
 	 * constants, which the disassembly had read as 0 before.
 	 */
 	public static void testImmediateTypeDisassembly() {
-		Workspace workspace = new Workspace(new ComputerSystemFactory());
-		workspace.setComputerSystemType(ComputerSystemType.ATARI800);
-		Segment segment = workspace.getSegmentList().insertSegmentAt(0);
-		segment.setHeader(FileHeader.ATARI_BINARY);
-		segment.bBinary = true;
-		segment.wBegin = 0x2000;
-		segment.wEnd = 0x2004;
-		segment.createMemoryBlockFromBeginToEnd();
-		int[] program = { 0xA9, 0x41, // 2000 LDA #>$4180
+		Workspace workspace = DisassemblyTestUtility.createWorkspace();
+		DisassemblyTestUtility.addCodeSegment(workspace, 0x2000, //
+				0xA9, 0x41, // 2000 LDA #>$4180
 				0xA2, 0x80, // 2002 LDX #<$4180
-				0x60 }; // 2004 RTS
-		for (int i = 0; i < program.length; i++) {
-			segment.setData(i, program[i]);
-		}
-		segment.setType(0, MemoryType.CODE, program.length);
+				0x60); // 2004 RTS
 		Assert.boolEquals(Disassembly.setImmediateType(workspace, 0, 0, MemoryType.HIBYTE, 0x80), true);
 		Assert.boolEquals(Disassembly.setImmediateType(workspace, 0, 2, MemoryType.LOBYTE, 0x41), true);
 
-		Disassembly disassembly = new Disassembly();
-		disassembly.setWorkspace(workspace);
-		DisassemblyProgressMonitor monitor = new DisassemblyProgressMonitor(new Application());
-		disassembly.setProgressMonitor(monitor);
-		monitor.startDisassembly(disassembly);
-
-		List<String> codeLines = new ArrayList<>();
-		for (DisassemblyResult.LineIterator i = workspace.getDisassemblyResult().createLineIterator(); i.hasNext();) {
-			DisassemblyLine line = i.next();
-			String text = line.getLine().trim();
-			if (line.getSection().getType() == DisassemblySectionType.CODE_LINES && !text.isEmpty()
-					&& !text.startsWith(";") && !text.startsWith("org")) {
-				codeLines.add(text.replaceAll("\\s+", " "));
-			}
-		}
-		Assert.stringEquals(String.join(" | ", codeLines), "lda #>L4180 | ldx #<L4180 | rts");
+		Assert.stringEquals(DisassemblyTestUtility.getCodeListing(workspace),
+				"org $2000 | lda #>L4180 | ldx #<L4180 | rts");
 	}
 
 	private static MemoryType getImmediateType(Workspace workspace, int offset) {

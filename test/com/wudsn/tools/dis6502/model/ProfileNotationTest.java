@@ -5,14 +5,8 @@
  */
 package com.wudsn.tools.dis6502.model;
 
-import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 import java.util.function.Consumer;
-
-import com.wudsn.tools.dis6502.Application;
-import com.wudsn.tools.dis6502.model.system.ComputerSystemFactory;
-import com.wudsn.tools.dis6502.model.system.ComputerSystemType;
 
 /**
  * Each of the four notation settings of a {@link Profile}, in 16
@@ -72,41 +66,15 @@ public final class ProfileNotationTest {
 	 * the code lines, trimmed, without blank and comment lines.
 	 */
 	private static List<String> disassemble(Consumer<Profile> profileChanges) {
-		Workspace workspace = new Workspace(new ComputerSystemFactory());
-		workspace.setComputerSystemType(ComputerSystemType.ATARI800);
+		Workspace workspace = DisassemblyTestUtility.createWorkspace();
 		profileChanges.accept(workspace.getProfile());
-
-		Segment segment = workspace.getSegmentList().insertSegmentAt(0);
-		segment.setHeader(FileHeader.ATARI_BINARY);
-		segment.bBinary = true;
-		segment.wBegin = 0x2000;
-		segment.wEnd = 0x200B;
-		segment.createMemoryBlockFromBeginToEnd();
-		int[] program = { 0xA9, 0x0C, // 2000 LDA #$0C
+		Segment segment = DisassemblyTestUtility.addCodeSegment(workspace, 0x2000, //
+				0xA9, 0x0C, // 2000 LDA #$0C
 				0xAD, 0x80, 0x00, // 2002 LDA $0080 (absolute mode on a zero page address)
 				0x8D, 0x00, 0x30, // 2005 STA $3000
 				0x60, // 2008 RTS
-				0x48, 0x49, 0x7E }; // 2009 "HI~"
-		for (int i = 0; i < program.length; i++) {
-			segment.setData(i, program[i]);
-		}
-		segment.setType(0, MemoryType.CODE, 9);
+				0x48, 0x49, 0x7E); // 2009 "HI~"
 		segment.setType(9, MemoryType.STRING, 3);
-
-		Disassembly disassembly = new Disassembly();
-		disassembly.setWorkspace(workspace);
-		DisassemblyProgressMonitor monitor = new DisassemblyProgressMonitor(new Application());
-		disassembly.setProgressMonitor(monitor);
-		monitor.startDisassembly(disassembly);
-
-		List<String> lines = new ArrayList<>();
-		for (Iterator<DisassemblyLine> i = workspace.getDisassemblyResult().createLineIterator(DisassemblySectionType.CODE_LINES); i
-				.hasNext();) {
-			String line = i.next().getLine().trim();
-			if (!line.isEmpty() && !line.startsWith(";")) {
-				lines.add(line);
-			}
-		}
-		return lines;
+		return DisassemblyTestUtility.getCodeLines(workspace);
 	}
 }

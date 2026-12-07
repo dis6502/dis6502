@@ -5,12 +5,7 @@
  */
 package com.wudsn.tools.dis6502.model;
 
-import java.util.ArrayList;
 import java.util.List;
-
-import com.wudsn.tools.dis6502.Application;
-import com.wudsn.tools.dis6502.model.system.ComputerSystemFactory;
-import com.wudsn.tools.dis6502.model.system.ComputerSystemType;
 
 /**
  * User comments appear in the listing before the instruction at their offset
@@ -34,12 +29,11 @@ public final class DisassemblyUserCommentTest {
 	}
 
 	private static void testSegmentEnd() {
-		Workspace workspace = new Workspace(new ComputerSystemFactory());
-		workspace.setComputerSystemType(ComputerSystemType.ATARI800);
-		addCodeSegment(workspace, 0, 0x2000, new int[] { 0xEA, 0xEA }, "First of A", "Last of A"); // NOP, NOP
-		addCodeSegment(workspace, 1, 0x3000, new int[] { 0xEA, 0x60 }, "First of B", null); // NOP, RTS
+		Workspace workspace = DisassemblyTestUtility.createWorkspace();
+		addCodeSegment(workspace, 0x2000, new int[] { 0xEA, 0xEA }, "First of A", "Last of A"); // NOP, NOP
+		addCodeSegment(workspace, 0x3000, new int[] { 0xEA, 0x60 }, "First of B", null); // NOP, RTS
 
-		List<String> lines = disassemble(workspace);
+		List<String> lines = DisassemblyTestUtility.getLines(workspace);
 		int firstOfA = indexOf(lines, "First of A");
 		int lastOfA = indexOf(lines, "Last of A");
 		int firstOfB = indexOf(lines, "First of B");
@@ -53,14 +47,13 @@ public final class DisassemblyUserCommentTest {
 
 	/** LDA $1234, RTS: comments on both operand bytes come before the LDA, in byte order, after the opcode's. */
 	private static void testOperandBytes() {
-		Workspace workspace = new Workspace(new ComputerSystemFactory());
-		workspace.setComputerSystemType(ComputerSystemType.ATARI800);
-		Segment segment = addCodeSegment(workspace, 0, 0x2000, new int[] { 0xAD, 0x34, 0x12, 0x60 }, "On the opcode",
+		Workspace workspace = DisassemblyTestUtility.createWorkspace();
+		Segment segment = addCodeSegment(workspace, 0x2000, new int[] { 0xAD, 0x34, 0x12, 0x60 }, "On the opcode",
 				"On the RTS");
 		addComment(segment, 2, "On the high byte");
 		addComment(segment, 1, "On the low byte");
 
-		List<String> lines = disassemble(workspace);
+		List<String> lines = DisassemblyTestUtility.getLines(workspace);
 		int opcode = indexOf(lines, "On the opcode");
 		Assert.boolEquals(opcode >= 0, true);
 		Assert.longEquals(indexOf(lines, "On the low byte"), opcode + 1);
@@ -75,10 +68,9 @@ public final class DisassemblyUserCommentTest {
 	 * both its bytes directly before it.
 	 */
 	private static void testDisplayListAddress() {
-		Workspace workspace = new Workspace(new ComputerSystemFactory());
-		workspace.setComputerSystemType(ComputerSystemType.ATARI800);
+		Workspace workspace = DisassemblyTestUtility.createWorkspace();
 		int[] displayList = { 0x70, 0x42, 0x00, 0x30, 0x41, 0x00, 0x20 };
-		Segment segment = addCodeSegment(workspace, 0, 0x2000, displayList, "On the blank lines", null);
+		Segment segment = addCodeSegment(workspace, 0x2000, displayList, "On the blank lines", null);
 		segment.setType(0, MemoryType.DLIST, displayList.length);
 		addComment(segment, 1, "On the LMS");
 		addComment(segment, 2, "On the LMS low byte");
@@ -86,7 +78,7 @@ public final class DisassemblyUserCommentTest {
 		addComment(segment, 5, "On the jump low byte");
 		addComment(segment, 6, "On the jump high byte");
 
-		List<String> lines = disassemble(workspace);
+		List<String> lines = DisassemblyTestUtility.getLines(workspace);
 		int lms = indexOf(lines, "On the LMS low byte");
 		Assert.boolEquals(lms > indexOf(lines, "On the LMS"), true);
 		Assert.longEquals(indexOf(lines, "On the LMS high byte"), lms + 1);
@@ -98,32 +90,9 @@ public final class DisassemblyUserCommentTest {
 		Assert.boolEquals(lines.get(jump + 2).contains("2000"), true);
 	}
 
-	private static List<String> disassemble(Workspace workspace) {
-		Disassembly disassembly = new Disassembly();
-		disassembly.setWorkspace(workspace);
-		DisassemblyProgressMonitor monitor = new DisassemblyProgressMonitor(new Application());
-		disassembly.setProgressMonitor(monitor);
-		monitor.startDisassembly(disassembly);
-
-		List<String> lines = new ArrayList<>();
-		for (DisassemblyResult.LineIterator i = workspace.getDisassemblyResult().createLineIterator(); i.hasNext();) {
-			lines.add(i.next().getLine());
-		}
-		return lines;
-	}
-
-	private static Segment addCodeSegment(Workspace workspace, int index, int address, int[] code, String firstComment,
+	private static Segment addCodeSegment(Workspace workspace, int address, int[] code, String firstComment,
 			String lastComment) {
-		Segment segment = workspace.getSegmentList().insertSegmentAt(index);
-		segment.setHeader(FileHeader.ATARI_BINARY);
-		segment.bBinary = true;
-		segment.wBegin = address;
-		segment.wEnd = address + code.length - 1;
-		segment.createMemoryBlockFromBeginToEnd();
-		for (int i = 0; i < code.length; i++) {
-			segment.setData(i, code[i]);
-		}
-		segment.setType(0, MemoryType.CODE, code.length);
+		Segment segment = DisassemblyTestUtility.addCodeSegment(workspace, address, code);
 		addComment(segment, 0, firstComment);
 		addComment(segment, code.length - 1, lastComment);
 		return segment;

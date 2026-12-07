@@ -13,8 +13,6 @@ import java.util.Collections;
 import java.util.Set;
 
 import com.wudsn.tools.dis6502.Application;
-import com.wudsn.tools.dis6502.model.system.ComputerSystemFactory;
-import com.wudsn.tools.dis6502.model.system.ComputerSystemType;
 
 /**
  * User ranges (Equates > Define Address Range) in listings, on the real Atari
@@ -95,36 +93,21 @@ public final class EquateRangeTest {
 	}
 
 	static Workspace createWorkspace(int[] code) {
-		Workspace workspace = new Workspace(new ComputerSystemFactory());
-		workspace.setComputerSystemType(ComputerSystemType.ATARI800);
+		Workspace workspace = DisassemblyTestUtility.createWorkspace();
 		new WorkspaceLogic(new Application()).loadSystemEquates(workspace);
 		workspace.getProfile().omitUnreferencedSystemLabels = true;
-		Segment segment = workspace.getSegmentList().insertSegmentAt(0);
-		segment.setHeader(FileHeader.ATARI_BINARY);
-		segment.bBinary = true;
-		segment.wBegin = 0x2000;
-		segment.wEnd = 0x2000 + code.length - 1;
-		segment.createMemoryBlockFromBeginToEnd();
-		for (int i = 0; i < code.length; i++) {
-			segment.setData(i, code[i]);
-		}
-		segment.setType(0, MemoryType.CODE, code.length);
+		DisassemblyTestUtility.addCodeSegment(workspace, 0x2000, code);
 		return workspace;
 	}
 
 	/** Disassembles and saves the listing; returns all its files' text, blanks collapsed. */
 	static String disassemble(Workspace workspace, String name) throws IOException {
-		Application application = new Application();
-		Disassembly disassembly = new Disassembly();
-		disassembly.setWorkspace(workspace);
-		DisassemblyProgressMonitor monitor = new DisassemblyProgressMonitor(application);
-		disassembly.setProgressMonitor(monitor);
-		monitor.startDisassembly(disassembly);
+		DisassemblyTestUtility.disassemble(workspace);
 
 		File folder = Files.createTempDirectory("dis6502-equate-range-test-").toFile();
 		workspace.getProfile().useLineNumbers = false;
 		asmFile = new File(folder, name + ".asm");
-		new DisassemblyResultFile(application).saveListing(workspace.getDisassemblyResult(), workspace.getProfile(),
+		new DisassemblyResultFile(new Application()).saveListing(workspace.getDisassemblyResult(), workspace.getProfile(),
 				asmFile);
 		StringBuilder text = new StringBuilder();
 		for (File file : folder.listFiles()) {
