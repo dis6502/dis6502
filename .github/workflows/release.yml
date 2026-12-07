@@ -165,10 +165,10 @@ jobs:
         shell: bash
         run: tar czf dis6502-macos-${{ matrix.arch }}.tar.gz -C dist dis6502.app
 
-      # The artifact name must be unique per job: upload-artifact v4 fails
+      # The artifact name must be unique per job: upload-artifact (v4 on) fails
       # on a name a parallel job already used.
       - name: Upload build artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dis6502-${{ matrix.platform }}-${{ matrix.arch }}
           path: dis6502-${{ matrix.platform }}-${{ matrix.arch }}.*
@@ -182,7 +182,7 @@ jobs:
       contents: write
     steps:
       - name: Download all build artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: artifacts
 
@@ -202,7 +202,7 @@ jobs:
       # release_tag - the action updates that release's assets/notes in
       # place rather than creating a new one, and does not move the git tag.
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.tag.outputs.tag }}
           files: artifacts/*/*
