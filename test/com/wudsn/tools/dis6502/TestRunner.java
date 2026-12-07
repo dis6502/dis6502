@@ -21,6 +21,7 @@ import com.wudsn.tools.dis6502.model.EquateContextTest;
 import com.wudsn.tools.dis6502.model.EquateRangeTest;
 import com.wudsn.tools.dis6502.model.EquateTest;
 import com.wudsn.tools.dis6502.model.FolderTypeTest;
+import com.wudsn.tools.dis6502.model.GuessCodeLogicTest;
 import com.wudsn.tools.dis6502.model.ImmediateTypeTest;
 import com.wudsn.tools.dis6502.model.LineNumberHistoryTest;
 import com.wudsn.tools.dis6502.model.MemoryInspectorStateTest;
@@ -162,6 +163,7 @@ public final class TestRunner {
 		runTest("LineNumberHistoryTest", LineNumberHistoryTest::testLineNumberHistory);
 		runTest("ImmediateTypeTest", ImmediateTypeTest::testImmediateType);
 		runTest("ImmediateTypeTest.testImmediateTypeDisassembly", ImmediateTypeTest::testImmediateTypeDisassembly);
+		runTest("GuessCodeLogicTest", GuessCodeLogicTest::testPointerIdiom);
 		runTest("FileChoosersTest", FileChoosersTest::testFileChoosers);
 		runTest("EncodingTest", EncodingTest::testEncoding);
 		runTest("FolderTypeTest", FolderTypeTest::testFolderType);

@@ -213,10 +213,12 @@ public final class GuessCodeLogic {
 				Segment lowSegment = segmentList.getSegment(lowSeg);
 				Segment highSegment = segmentList.getSegment(highSeg);
 
+				// The marker goes on the opcode, the other half of the address into the operand's type slot,
+				// as Disassembly.setImmediateType does: not Segment.setType, see MemoryType's javadoc.
 				lowSegment.setType(lowOfs, MemoryType.LOBYTE);
 				highSegment.setType(highOfs, MemoryType.HIBYTE);
-				lowDataSegment.setData(lowOfsData, highValue);
-				highDataSegment.setData(highOfsData, lowValue);
+				lowDataSegment.memoryBlock.getType()[lowOfsData] = (byte) highValue;
+				highDataSegment.memoryBlock.getType()[highOfsData] = (byte) lowValue;
 
 				oldContext.addr = 0xFFFF;
 				newContext.addr = 0xFFFF;
